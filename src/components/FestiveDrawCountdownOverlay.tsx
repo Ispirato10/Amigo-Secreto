@@ -76,43 +76,14 @@ export const FestiveDrawCountdownOverlay: React.FC<FestiveDrawCountdownOverlayPr
       setHasTriggered(true);
       festiveAudio.playDrawFinished();
 
-      // Spectacular Grand Finale Fireworks (Christmas Night Night Sky)
-      const duration = 1.5 * 1000;
-      const animationEnd = Date.now() + duration;
-      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 99999 };
+      confetti({
+        particleCount: 150,
+        spread: 120,
+        origin: { y: 0.5 },
+        colors: ['#ff0000', '#ffd700', '#ffffff', '#22c55e']
+      });
 
-      const interval: any = setInterval(() => {
-        const timeLeftInterval = animationEnd - Date.now();
-        if (timeLeftInterval <= 0) {
-          return clearInterval(interval);
-        }
-        const particleCount = 50 * (timeLeftInterval / duration);
-        confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
-          colors: ['#ff0000', '#ffd700', '#ffffff', '#22c55e']
-        });
-        confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
-          colors: ['#ff0000', '#00ffcc', '#ffff00', '#ff69b4']
-        });
-      }, 250);
-
-      function randomInRange(min: number, max: number) {
-        return Math.random() * (max - min) + min;
-      }
-
-      const timer = setTimeout(() => {
-        onCountdownComplete();
-      }, 1200);
-
-      return () => {
-        clearTimeout(timer);
-        clearInterval(interval);
-      };
+      onCountdownComplete();
     }
   }, [isOpen, timeLeft, hasTriggered, onCountdownComplete]);
 
