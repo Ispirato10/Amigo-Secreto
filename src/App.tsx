@@ -625,9 +625,14 @@ export default function App() {
   };
 
   const handleExecuteDraw = async () => {
-    if (!room || participants.length < 3) return;
+    setShowDrawCountdown(false);
+    if (!room || participants.length < 3) {
+      setError("Mínimo de 3 participantes para realizar o sorteio.");
+      return;
+    }
     
     setLoading(true);
+    setError(null);
     try {
       let shuffled = [...participants];
       let isValid = false;
@@ -661,19 +666,18 @@ export default function App() {
 
       await Promise.all(promises);
       await updateDoc(doc(db, 'rooms', room.id), { status: 'FINISHED' });
-      setRoom({ ...room, status: 'FINISHED' });
-      setShowDrawCountdown(false);
+      setRoom(prev => prev ? { ...prev, status: 'FINISHED' } : null);
       festiveAudio.playDrawFinished();
+      setSuccessMessage("🎉 Sorteio realizado com sucesso! Os participantes já podem consultar quem tiraram.");
       confetti({
         particleCount: 180,
         spread: 100,
         origin: { y: 0.5 },
         colors: ['#ff0000', '#ffd700', '#22c55e', '#ffffff']
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError("Erro ao realizar sorteio.");
-      setShowDrawCountdown(false);
+      setError(err?.message || "Erro ao realizar sorteio. Tente novamente.");
     } finally {
       setLoading(false);
     }
