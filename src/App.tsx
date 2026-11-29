@@ -1870,7 +1870,7 @@ export default function App() {
                   />
 
                   {/* Convite & Compartilhamento da Chave da Sala pelo ADM */}
-                  <div className="bg-slate-900 p-6 rounded-3xl border-2 border-slate-700 space-y-4 shadow-lg shadow-black/40">
+                  <div className="bg-slate-900 p-6 rounded-3xl border-2 border-red-500/70 space-y-4 shadow-xl shadow-red-500/10 animate-[pulse_3s_cubic-bezier(0.4,0,0.6,1)_infinite] ring-2 ring-red-500/20">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700 pb-3">
                       <div>
                         <h3 className="font-black text-white text-lg flex items-center gap-2">
