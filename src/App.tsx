@@ -626,22 +626,30 @@ export default function App() {
 
   const handleExecuteDraw = async () => {
     setShowDrawCountdown(false);
-    if (!room || participants.length < 3) {
-      setError("Mínimo de 3 participantes para realizar o sorteio.");
+    if (!room) {
+      setError("Nenhuma sala selecionada.");
       return;
     }
     
     setLoading(true);
     setError(null);
     try {
-      let shuffled = [...participants];
+      // Fetch latest participants directly from Firestore to avoid stale closure state
+      const partSnap = await getDocs(collection(db, `rooms/${room.id}/participants`));
+      const currentParticipants = partSnap.docs.map(doc => ({ id: doc.id, ...doc.data() } as Participant));
+
+      if (currentParticipants.length < 3) {
+        throw new Error("É necessário ter pelo menos 3 participantes na sala para realizar o sorteio.");
+      }
+
+      let shuffled = [...currentParticipants];
       let isValid = false;
       let attempts = 0;
-      const maxAttempts = 300;
+      const maxAttempts = 500;
 
       while (!isValid && attempts < maxAttempts) {
         shuffled = shuffled.sort(() => Math.random() - 0.5);
-        isValid = participants.every((p, i) => {
+        isValid = currentParticipants.every((p, i) => {
           const target = shuffled[i];
           const isSelf = p.id === target.id;
           const pFam = (p.familyGroup || '').trim().toLowerCase();
@@ -653,10 +661,10 @@ export default function App() {
       }
 
       if (!isValid) {
-        throw new Error("Não foi possível gerar um sorteio com as restrições de família atuais. Verifique se algum grupo familiar tem mais integrantes do que a metade da sala.");
+        throw new Error("Não foi possível gerar um sorteio válido com as restrições de família atuais. Dica: Verifique se algum grupo familiar possui mais da metade dos integrantes da sala.");
       }
 
-      const promises = participants.map((p, i) => {
+      const promises = currentParticipants.map((p, i) => {
         const target = shuffled[i];
         return setDoc(doc(db, `rooms/${room.id}/results`, p.id), {
           targetId: target.id,
@@ -666,9 +674,12 @@ export default function App() {
 
       await Promise.all(promises);
       await updateDoc(doc(db, 'rooms', room.id), { status: 'FINISHED' });
+      
       setRoom(prev => prev ? { ...prev, status: 'FINISHED' } : null);
+      setParticipants(currentParticipants);
+      
       festiveAudio.playDrawFinished();
-      setSuccessMessage("🎉 Sorteio realizado com sucesso! Os participantes já podem consultar quem tiraram.");
+      setSuccessMessage("🎉 Sorteio realizado com sucesso! Todos os amigos secretos foram definidos.");
       confetti({
         particleCount: 180,
         spread: 100,
@@ -676,7 +687,7 @@ export default function App() {
         colors: ['#ff0000', '#ffd700', '#22c55e', '#ffffff']
       });
     } catch (err: any) {
-      console.error(err);
+      console.error("Erro no sorteio:", err);
       setError(err?.message || "Erro ao realizar sorteio. Tente novamente.");
     } finally {
       setLoading(false);
